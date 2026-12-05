@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Business')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0" th:text="${business.name}">Business</h2>
+        <a th:href="@{/admin}" class="btn btn-outline-secondary btn-sm">&larr; Back to Admin</a>
+    </div>
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Business Details</h5>
+                    <p class="mb-1"><strong>Type:</strong> <span th:text="${business.businessType.displayName}"></span></p>
+                    <p class="mb-1"><strong>Owner:</strong> <span th:text="${business.ownerName}"></span></p>
+                    <p class="mb-1"><strong>Phone:</strong> <span th:text="${business.phone}"></span></p>
+                    <p class="mb-1"><strong>Address:</strong> <span th:text="${business.address}"></span></p>
+                    <p class="mb-0"><strong>GSTIN:</strong> <span th:text="${business.gstin ?: 'N/A'}"></span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Subscription Control</h5>
+                    <p class="mb-1">
+                        <strong>Status:</strong>
+                        <span class="badge"
+                              th:if="${subscription != null}"
+                              th:classappend="${subscription.currentlyActive} ? 'bg-success' : 'bg-secondary'"
+                              th:text="${subscription.status}">INACTIVE</span>
+                    </p>
+                    <p class="mb-3">
+                        <strong>Valid Until:</strong>
+                        <span th:text="${subscription != null && subscription.endsAt != null ? #temporals.format(subscription.endsAt, 'dd MMM yyyy HH:mm') : 'N/A'}"></span>
+                    </p>
+
+                    <form th:action="@{/admin/businesses/{id}/extend(id=${business.id})}" method="post" class="d-flex gap-2 mb-2">
+                        <input type="number" name="days" value="30" min="1" max="365" class="form-control form-control-sm" style="max-width: 100px;">
+                        <button type="submit" class="btn btn-success btn-sm">Extend Subscription (Days)</button>
+                    </form>
+
+                    <form th:action="@{/admin/businesses/{id}/deactivate(id=${business.id})}" method="post"
+                          onsubmit="return confirm('Deactivate subscription for this business?');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate Subscription</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Payments</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Payment ID</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Paid At</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(payments)}">
+                        <td colspan="5" class="text-center text-muted py-4">No payments for this business.</td>
+                    </tr>
+                    <tr th:each="p : ${payments}">
+                        <td class="small" th:text="${p.razorpayOrderId}"></td>
+                        <td class="small" th:text="${p.razorpayPaymentId ?: '-'}"></td>
+                        <td>&#8377;<span th:text="${p.amountPaise / 100}"></span></td>
+                        <td th:text="${p.status}"></td>
+                        <td class="small" th:text="${p.paidAt != null ? #temporals.format(p.paidAt, 'dd MMM yyyy HH:mm') : '-'}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

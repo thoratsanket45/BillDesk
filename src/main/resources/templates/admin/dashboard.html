@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Panel')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container my-4">
+    <h2 class="mb-3">Platform Admin Panel</h2>
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card p-3">
+                <div class="text-muted small">Total Registered Businesses</div>
+                <div class="fs-3 fw-bold" th:text="${totalBusinesses}">0</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3">
+                <div class="text-muted small">Active Subscriptions</div>
+                <div class="fs-3 fw-bold text-success" th:text="${activeSubscriptions}">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Businesses</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Business Name</th>
+                        <th>Type</th>
+                        <th>Owner</th>
+                        <th>Subscription</th>
+                        <th>Ends At</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(businesses)}">
+                        <td colspan="7" class="text-center text-muted py-4">No businesses registered yet.</td>
+                    </tr>
+                    <tr th:each="item : ${businesses}">
+                        <td th:text="${item.business().id}">1</td>
+                        <td class="fw-semibold" th:text="${item.business().name}">Business</td>
+                        <td th:text="${item.business().businessType.displayName}">Type</td>
+                        <td th:text="${item.business().ownerName}">Owner</td>
+                        <td>
+                            <span class="badge"
+                                  th:if="${item.subscription() != null}"
+                                  th:classappend="${item.subscription().currentlyActive} ? 'bg-success' : 'bg-secondary'"
+                                  th:text="${item.subscription().status}">INACTIVE</span>
+                        </td>
+                        <td class="small" th:text="${item.subscription() != null && item.subscription().endsAt != null ? #temporals.format(item.subscription().endsAt, 'dd MMM yyyy') : '-'}">-</td>
+                        <td class="text-end">
+                            <a th:href="@{/admin/businesses/{id}(id=${item.business().id})}" class="btn btn-sm btn-outline-primary">Manage</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Recent Payments</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>Business ID</th>
+                        <th>Order ID</th>
+                        <th>Payment ID</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(recentPayments)}">
+                        <td colspan="6" class="text-center text-muted py-4">No payments yet.</td>
+                    </tr>
+                    <tr th:each="p : ${recentPayments}">
+                        <td th:text="${p.businessId}">1</td>
+                        <td class="small" th:text="${p.razorpayOrderId}">order</td>
+                        <td class="small" th:text="${p.razorpayPaymentId ?: '-'}">-</td>
+                        <td>&#8377;<span th:text="${p.amountPaise / 100}">499</span></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${p.status.name() == 'PAID'} ? 'bg-success' : (${p.status.name() == 'FAILED'} ? 'bg-danger' : 'bg-secondary')"
+                                  th:text="${p.status}">CREATED</span>
+                        </td>
+                        <td class="small" th:text="${#temporals.format(p.createdAt, 'dd MMM yyyy HH:mm')}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

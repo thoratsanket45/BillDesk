@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: billdesk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: billdesk
+      POSTGRES_USER: ${DB_USERNAME:-billdesk}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-billdesk_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - billdesk_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-billdesk} -d billdesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: billdesk-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/billdesk
+      DB_USERNAME: ${DB_USERNAME:-billdesk}
+      DB_PASSWORD: ${DB_PASSWORD:-billdesk_dev_password}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-admin@billdesk.local}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-ChangeMeAdmin123!}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@billdesk.local}
+
+volumes:
+  billdesk_pgdata:
