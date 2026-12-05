@@ -35,6 +35,9 @@
                 <li class="nav-item" sec:authorize="hasAnyRole('OWNER', 'STAFF')">
                     <a class="nav-link" th:href="@{/business/profile}">Profile</a>
                 </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('OWNER', 'STAFF')">
+                    <a class="nav-link" th:href="@{/subscription/checkout}">Subscription</a>
+                </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link" th:href="@{/admin}">Admin Panel</a>
                 </li>

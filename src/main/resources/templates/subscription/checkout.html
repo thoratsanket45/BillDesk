@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Subscription Checkout')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container my-4">
+    <h2 class="mb-3">Subscription &amp; Billing Plan</h2>
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-body p-4">
+                    <span class="badge bg-primary mb-2">Monthly Plan</span>
+                    <h3 class="card-title mb-1">&#8377;499 <small class="text-muted fs-6">/ 30 days</small></h3>
+                    <p class="text-muted small mb-3">
+                        Unlock unlimited bills, PDF invoices, item &amp; customer management, and revenue reports.
+                    </p>
+
+                    <div class="mb-3 p-3 bg-light rounded">
+                        <div class="small text-muted">Current Status</div>
+                        <div class="fw-bold" th:text="${subscription.status}">INACTIVE</div>
+                        <div class="small text-success" th:if="${daysRemaining > 0}">
+                            <span th:text="${daysRemaining}">0</span> day(s) remaining
+                        </div>
+                    </div>
+
+                    <div id="paymentStatusBox" class="alert alert-info d-none"></div>
+
+                    <button type="button" id="payBtn" class="btn btn-primary btn-lg w-100">
+                        Pay &#8377;499 with Razorpay
+                    </button>
+                    <div class="text-muted small mt-2 text-center">
+                        Supports UPI, Cards, Netbanking. Activation happens automatically after webhook verification.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Payment History</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(payments)}">
+                                <td colspan="4" class="text-center text-muted py-4">No payments yet.</td>
+                            </tr>
+                            <tr th:each="p : ${payments}">
+                                <td class="small" th:text="${p.razorpayOrderId}">order_xxx</td>
+                                <td>&#8377;<span th:text="${p.amountPaise / 100}">499</span></td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${p.status.name() == 'PAID'} ? 'bg-success' : (${p.status.name() == 'FAILED'} ? 'bg-danger' : 'bg-secondary')"
+                                          th:text="${p.status}">CREATED</span>
+                                </td>
+                                <td class="small" th:text="${#temporals.format(p.createdAt, 'dd MMM yyyy HH:mm')}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" id="csrfToken" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+<input type="hidden" id="csrfHeader" th:value="${_csrf.headerName}">
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+    const payBtn = document.getElementById('payBtn');
+    const statusBox = document.getElementById('paymentStatusBox');
+    const csrfToken = document.getElementById('csrfToken').value;
+    const csrfHeader = document.getElementById('csrfHeader').value;
+
+    function showStatus(msg, type) {
+        statusBox.className = 'alert alert-' + type;
+        statusBox.textContent = msg;
+        statusBox.classList.remove('d-none');
+    }
+
+    function pollSubscriptionStatus(attempts) {
+        if (attempts > 15) {
+            showStatus('Payment received. Waiting for Razorpay webhook confirmation—please refresh in a few seconds.', 'warning');
+            payBtn.disabled = false;
+            return;
+        }
+        fetch('/subscription/status')
+            .then(r => r.json())
+            .then(data => {
+                if (data.active) {
+                    showStatus('Subscription activated! Redirecting to dashboard...', 'success');
+                    setTimeout(() => window.location.href = '/dashboard', 1000);
+                } else {
+                    setTimeout(() => pollSubscriptionStatus(attempts + 1), 2000);
+                }
+            })
+            .catch(() => setTimeout(() => pollSubscriptionStatus(attempts + 1), 2000));
+    }
+
+    payBtn.addEventListener('click', function () {
+        payBtn.disabled = true;
+        showStatus('Creating payment order...', 'info');
+
+        fetch('/subscription/create-order', {
+            method: 'POST',
+            headers: {
+                [csrfHeader]: csrfToken,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(async res => {
+            if (!res.ok) {
+                throw new Error('Could not create payment order. Check Razorpay configuration.');
+            }
+            return res.json();
+        })
+        .then(order => {
+            const options = {
+                key: order.keyId,
+                amount: order.amountPaise,
+                currency: order.currency,
+                name: 'BillDesk',
+                description: '30-Day Business Billing Subscription',
+                order_id: order.orderId,
+                prefill: {
+                    name: order.ownerName,
+                    email: order.email,
+                    contact: order.phone
+                },
+                handler: function () {
+                    showStatus('Verifying payment with server...', 'info');
+                    pollSubscriptionStatus(0);
+                },
+                modal: {
+                    ondismiss: function () {
+                        payBtn.disabled = false;
+                        statusBox.classList.add('d-none');
+                    }
+                }
+            };
+            const rzp = new Razorpay(options);
+            rzp.open();
+        })
+        .catch(err => {
+            showStatus(err.message, 'danger');
+            payBtn.disabled = false;
+        });
+    });
+})();
+</script>
+</body>
+</html>
