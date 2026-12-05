@@ -43,6 +43,9 @@ spring:
 app:
   base-url: ${APP_BASE_URL:http://localhost:8080}
   mail-from: ${MAIL_FROM:no-reply@billdesk.local}
+  subscription:
+    # Set to false in production to enforce Razorpay payment before billing
+    bypass-payment: ${SUBSCRIPTION_BYPASS_PAYMENT:true}
   admin:
     email: ${APP_ADMIN_EMAIL:}
     password: ${APP_ADMIN_PASSWORD:}

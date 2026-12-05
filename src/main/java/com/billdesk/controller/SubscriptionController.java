@@ -39,6 +39,7 @@ public class SubscriptionController {
         model.addAttribute("subscription", sub);
         model.addAttribute("daysRemaining", subscriptionService.getDaysRemaining(businessId));
         model.addAttribute("payments", paymentService.listPaymentsForCurrentBusiness());
+        model.addAttribute("bypassPayment", subscriptionService.isBypassPayment());
         return "subscription/checkout";
     }
 

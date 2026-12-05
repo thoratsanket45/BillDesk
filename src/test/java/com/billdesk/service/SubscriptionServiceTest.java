@@ -27,7 +27,7 @@ class SubscriptionServiceTest {
 
     @BeforeEach
     void setUp() {
-        subscriptionService = new SubscriptionService(subscriptionRepository, 30, 49900);
+        subscriptionService = new SubscriptionService(subscriptionRepository, 30, 49900, false);
     }
 
     @Test

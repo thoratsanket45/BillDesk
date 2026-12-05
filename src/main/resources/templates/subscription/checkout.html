@@ -26,9 +26,15 @@
                         </div>
                     </div>
 
+                    <div class="alert alert-info small" th:if="${bypassPayment}">
+                        Payment is currently disabled for preview mode (<code>SUBSCRIPTION_BYPASS_PAYMENT=true</code>).
+                        All billing features are unlocked.
+                    </div>
+
                     <div id="paymentStatusBox" class="alert alert-info d-none"></div>
 
-                    <button type="button" id="payBtn" class="btn btn-primary btn-lg w-100">
+                    <button type="button" id="payBtn" class="btn btn-primary btn-lg w-100"
+                            th:disabled="${bypassPayment}">
                         Pay &#8377;499 with Razorpay
                     </button>
                     <div class="text-muted small mt-2 text-center">

@@ -18,14 +18,21 @@ public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final int subscriptionDays;
     private final int subscriptionAmountPaise;
+    private final boolean bypassPayment;
 
     public SubscriptionService(
             SubscriptionRepository subscriptionRepository,
             @Value("${app.razorpay.subscription-days:30}") int subscriptionDays,
-            @Value("${app.razorpay.subscription-amount-paise:49900}") int subscriptionAmountPaise) {
+            @Value("${app.razorpay.subscription-amount-paise:49900}") int subscriptionAmountPaise,
+            @Value("${app.subscription.bypass-payment:false}") boolean bypassPayment) {
         this.subscriptionRepository = subscriptionRepository;
         this.subscriptionDays = subscriptionDays;
         this.subscriptionAmountPaise = subscriptionAmountPaise;
+        this.bypassPayment = bypassPayment;
+    }
+
+    public boolean isBypassPayment() {
+        return bypassPayment;
     }
 
     @Transactional(readOnly = true)
@@ -36,6 +43,9 @@ public class SubscriptionService {
 
     @Transactional(readOnly = true)
     public boolean isSubscriptionActive(Long businessId) {
+        if (bypassPayment) {
+            return true;
+        }
         return subscriptionRepository.findByBusinessId(businessId)
                 .map(Subscription::isCurrentlyActive)
                 .orElse(false);
@@ -43,13 +53,17 @@ public class SubscriptionService {
 
     @Transactional(readOnly = true)
     public long getDaysRemaining(Long businessId) {
-        return subscriptionRepository.findByBusinessId(businessId)
+        long days = subscriptionRepository.findByBusinessId(businessId)
                 .filter(Subscription::isCurrentlyActive)
                 .map(sub -> {
                     long hours = Duration.between(Instant.now(), sub.getEndsAt()).toHours();
                     return Math.max(1, (hours + 23) / 24);
                 })
                 .orElse(0L);
+        if (days == 0L && bypassPayment) {
+            return subscriptionDays;
+        }
+        return days;
     }
 
     @Transactional
