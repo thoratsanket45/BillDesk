@@ -9,8 +9,12 @@ import com.billdesk.service.BillService;
 import com.billdesk.service.BusinessService;
 import com.billdesk.service.CustomerService;
 import com.billdesk.service.ItemService;
+import com.billdesk.service.PdfBillService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -29,16 +33,19 @@ public class BillController {
     private final BusinessService businessService;
     private final CustomerService customerService;
     private final ItemService itemService;
+    private final PdfBillService pdfBillService;
 
     public BillController(
             BillService billService,
             BusinessService businessService,
             CustomerService customerService,
-            ItemService itemService) {
+            ItemService itemService,
+            PdfBillService pdfBillService) {
         this.billService = billService;
         this.businessService = businessService;
         this.customerService = customerService;
         this.itemService = itemService;
+        this.pdfBillService = pdfBillService;
     }
 
     @GetMapping
@@ -99,6 +106,18 @@ public class BillController {
         model.addAttribute("bill", bill);
         model.addAttribute("business", business);
         return "bills/view";
+    }
+
+    @GetMapping("/{id}/pdf")
+    public ResponseEntity<byte[]> downloadPdf(@PathVariable Long id) {
+        Bill bill = billService.getBill(id);
+        Business business = businessService.getCurrentBusiness();
+        byte[] pdf = pdfBillService.generateBillPdf(business, bill);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"bill-" + bill.getBillNumber() + ".pdf\"")
+                .body(pdf);
     }
 
     private void populateCreateModel(Model model, BillCreateRequest req) {
