@@ -21,7 +21,19 @@
                     <a class="nav-link" th:href="@{/dashboard}">Dashboard</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasAnyRole('OWNER', 'STAFF')">
-                    <a class="nav-link" th:href="@{/business/profile}">Business Profile</a>
+                    <a class="nav-link" th:href="@{/bills/new}">New Bill</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('OWNER', 'STAFF')">
+                    <a class="nav-link" th:href="@{/bills}">Bills</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('OWNER', 'STAFF')">
+                    <a class="nav-link" th:href="@{/items}">Items</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('OWNER', 'STAFF')">
+                    <a class="nav-link" th:href="@{/customers}">Customers</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('OWNER', 'STAFF')">
+                    <a class="nav-link" th:href="@{/business/profile}">Profile</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link" th:href="@{/admin}">Admin Panel</a>

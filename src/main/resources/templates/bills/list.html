@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bill History')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Bill History</h2>
+        <a th:href="@{/bills/new}" class="btn btn-primary">+ New Bill</a>
+    </div>
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card p-3">
+                <div class="text-muted small">This Month's Revenue</div>
+                <div class="fs-4 fw-bold text-success">&#8377;<span th:text="${#numbers.formatDecimal(monthlyTotal, 1, 2)}">0.00</span></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3">
+                <div class="text-muted small">Filtered Total (<span th:text="${bills.size()}">0</span> bills)</div>
+                <div class="fs-4 fw-bold">&#8377;<span th:text="${#numbers.formatDecimal(filteredTotal, 1, 2)}">0.00</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form th:action="@{/bills}" method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="fromDate" class="form-control" th:value="${fromDate}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="toDate" class="form-control" th:value="${toDate}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Customer</label>
+                    <select name="customerId" class="form-select">
+                        <option value="">All Customers</option>
+                        <option th:each="c : ${customers}"
+                                th:value="${c.id}"
+                                th:text="${c.name} + ' (' + ${c.phone} + ')'"
+                                th:selected="${selectedCustomerId != null && selectedCustomerId == c.id}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">Filter</button>
+                    <a th:href="@{/bills}" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>Bill #</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th class="text-end">Subtotal</th>
+                        <th class="text-end">Discount</th>
+                        <th class="text-end">Tax</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(bills)}">
+                        <td colspan="8" class="text-center text-muted py-4">No bills found.</td>
+                    </tr>
+                    <tr th:each="b : ${bills}">
+                        <td class="fw-bold" th:text="'#' + ${b.billNumber}">#0001</td>
+                        <td th:text="${b.billDate}">2026-01-01</td>
+                        <td>
+                            <span th:text="${b.customerName}">Customer</span>
+                            <small class="text-muted d-block" th:if="${b.customerPhone}" th:text="${b.customerPhone}"></small>
+                        </td>
+                        <td class="text-end">&#8377;<span th:text="${#numbers.formatDecimal(b.subtotal, 1, 2)}"></span></td>
+                        <td class="text-end">&#8377;<span th:text="${#numbers.formatDecimal(b.discountAmount, 1, 2)}"></span></td>
+                        <td class="text-end">&#8377;<span th:text="${#numbers.formatDecimal(b.taxAmount, 1, 2)}"></span></td>
+                        <td class="text-end fw-bold">&#8377;<span th:text="${#numbers.formatDecimal(b.totalAmount, 1, 2)}"></span></td>
+                        <td class="text-end">
+                            <a th:href="@{/bills/{id}(id=${b.id})}" class="btn btn-sm btn-outline-primary">View</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

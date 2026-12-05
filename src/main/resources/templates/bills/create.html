@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create Bill')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Create New Bill</h2>
+        <a th:href="@{/bills}" class="btn btn-outline-secondary btn-sm">Back to Bills</a>
+    </div>
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <form th:action="@{/bills}" th:object="${billCreateRequest}" method="post" id="billForm">
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Select Saved Customer</label>
+                        <select th:field="*{customerId}" class="form-select" id="customerSelect">
+                            <option value="">-- Walk-in / New Customer --</option>
+                            <option th:each="c : ${customers}"
+                                    th:value="${c.id}"
+                                    th:text="${c.name} + ' (' + ${c.phone} + ')'"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 walkin-field">
+                        <label class="form-label">Walk-in Name</label>
+                        <input type="text" th:field="*{customerName}" class="form-control" id="walkinName" placeholder="e.g. Walk-in Guest">
+                    </div>
+                    <div class="col-md-3 walkin-field">
+                        <label class="form-label">Walk-in Phone (Optional)</label>
+                        <input type="text" th:field="*{customerPhone}" class="form-control" id="walkinPhone">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Bill Date</label>
+                        <input type="date" th:field="*{billDate}" class="form-control" required>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">Line Items</h5>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addLineBtn">+ Add Line</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle" id="linesTable">
+                        <thead>
+                        <tr>
+                            <th style="width: 24%">Pick Item (Optional)</th>
+                            <th style="width: 28%">Description</th>
+                            <th style="width: 12%">Qty</th>
+                            <th style="width: 14%">Unit Price (&#8377;)</th>
+                            <th style="width: 10%">GST %</th>
+                            <th style="width: 10%" class="text-end">Line Est.</th>
+                            <th style="width: 2%"></th>
+                        </tr>
+                        </thead>
+                        <tbody id="linesBody">
+                        <tr th:each="line, stat : *{lines}" class="line-row">
+                            <td>
+                                <select class="form-select form-select-sm item-picker"
+                                        th:name="|lines[${stat.index}].itemId|">
+                                    <option value="">-- Custom Item --</option>
+                                    <option th:each="it : ${items}"
+                                            th:value="${it.id}"
+                                            th:text="${it.name}"
+                                            th:data-name="${it.name}"
+                                            th:data-price="${it.price}"
+                                            th:data-gst="${it.gstPercent}"
+                                            th:selected="${line.itemId != null && line.itemId == it.id}"></option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm desc-input"
+                                       th:name="|lines[${stat.index}].description|"
+                                       th:value="${line.description}" required>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0.01" class="form-control form-control-sm qty-input"
+                                       th:name="|lines[${stat.index}].quantity|"
+                                       th:value="${line.quantity}" required>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0" class="form-control form-control-sm price-input"
+                                       th:name="|lines[${stat.index}].unitPrice|"
+                                       th:value="${line.unitPrice}" required>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm gst-input"
+                                       th:name="|lines[${stat.index}].gstPercent|"
+                                       th:value="${line.gstPercent}" required>
+                            </td>
+                            <td class="text-end fw-semibold line-est">0.00</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-line-btn">&times;</button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-3 mt-3 justify-content-end">
+                    <div class="col-md-6">
+                        <label class="form-label">Notes (Optional)</label>
+                        <textarea th:field="*{notes}" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-2 d-flex justify-content-between">
+                            <span>Subtotal:</span>
+                            <strong id="previewSubtotal">&#8377;0.00</strong>
+                        </div>
+                        <div class="mb-2 d-flex justify-content-between align-items-center">
+                            <label class="mb-0">Discount (&#8377;):</label>
+                            <input type="number" step="0.01" min="0" th:field="*{discountAmount}"
+                                   class="form-control form-control-sm w-50 text-end" id="discountInput">
+                        </div>
+                        <div class="mb-2 d-flex justify-content-between">
+                            <span>Est. GST:</span>
+                            <strong id="previewTax">&#8377;0.00</strong>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between fs-5">
+                            <span>Est. Total:</span>
+                            <strong id="previewTotal">&#8377;0.00</strong>
+                        </div>
+                        <div class="text-muted small mt-1">Final totals are calculated on the server.</div>
+                    </div>
+                </div>
+
+                <div class="mt-4 text-end">
+                    <button type="submit" class="btn btn-primary btn-lg">Generate Bill</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<template id="lineRowTemplate">
+    <tr class="line-row">
+        <td>
+            <select class="form-select form-select-sm item-picker" name="lines[__IDX__].itemId">
+                <option value="">-- Custom Item --</option>
+                <option th:each="it : ${items}"
+                        th:value="${it.id}"
+                        th:text="${it.name}"
+                        th:data-name="${it.name}"
+                        th:data-price="${it.price}"
+                        th:data-gst="${it.gstPercent}"></option>
+            </select>
+        </td>
+        <td><input type="text" class="form-control form-control-sm desc-input" name="lines[__IDX__].description" required></td>
+        <td><input type="number" step="0.01" min="0.01" class="form-control form-control-sm qty-input" name="lines[__IDX__].quantity" value="1" required></td>
+        <td><input type="number" step="0.01" min="0" class="form-control form-control-sm price-input" name="lines[__IDX__].unitPrice" value="0.00" required></td>
+        <td><input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm gst-input" name="lines[__IDX__].gstPercent"
+                   th:value="${business.defaultGstPercent}" required></td>
+        <td class="text-end fw-semibold line-est">0.00</td>
+        <td><button type="button" class="btn btn-sm btn-outline-danger remove-line-btn">&times;</button></td>
+    </tr>
+</template>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+(function () {
+    const linesBody = document.getElementById('linesBody');
+    const template = document.getElementById('lineRowTemplate').innerHTML;
+    const customerSelect = document.getElementById('customerSelect');
+    const walkinFields = document.querySelectorAll('.walkin-field');
+    const discountInput = document.getElementById('discountInput');
+
+    function toggleWalkin() {
+        const hasSaved = customerSelect.value !== '';
+        walkinFields.forEach(el => el.style.display = hasSaved ? 'none' : '');
+    }
+
+    function reindexRows() {
+        const rows = linesBody.querySelectorAll('.line-row');
+        rows.forEach((row, idx) => {
+            row.querySelector('.item-picker').name = `lines[${idx}].itemId`;
+            row.querySelector('.desc-input').name = `lines[${idx}].description`;
+            row.querySelector('.qty-input').name = `lines[${idx}].quantity`;
+            row.querySelector('.price-input').name = `lines[${idx}].unitPrice`;
+            row.querySelector('.gst-input').name = `lines[${idx}].gstPercent`;
+        });
+    }
+
+    function recalcPreview() {
+        let subtotal = 0;
+        const rows = Array.from(linesBody.querySelectorAll('.line-row'));
+        const subs = rows.map(row => {
+            const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+            const price = parseFloat(row.querySelector('.price-input').value) || 0;
+            const sub = qty * price;
+            subtotal += sub;
+            return sub;
+        });
+
+        const discount = Math.min(parseFloat(discountInput.value) || 0, subtotal);
+        let totalTax = 0;
+
+        rows.forEach((row, i) => {
+            const sub = subs[i];
+            const gst = parseFloat(row.querySelector('.gst-input').value) || 0;
+            const lineDisc = subtotal > 0 ? (discount * sub / subtotal) : 0;
+            const taxable = sub - lineDisc;
+            const tax = taxable * gst / 100;
+            totalTax += tax;
+            row.querySelector('.line-est').textContent = (taxable + tax).toFixed(2);
+        });
+
+        const total = subtotal - discount + totalTax;
+        document.getElementById('previewSubtotal').textContent = '\u20B9' + subtotal.toFixed(2);
+        document.getElementById('previewTax').textContent = '\u20B9' + totalTax.toFixed(2);
+        document.getElementById('previewTotal').textContent = '\u20B9' + total.toFixed(2);
+    }
+
+    linesBody.addEventListener('change', function (e) {
+        if (e.target.classList.contains('item-picker')) {
+            const opt = e.target.selectedOptions[0];
+            const row = e.target.closest('.line-row');
+            if (opt && opt.value) {
+                row.querySelector('.desc-input').value = opt.dataset.name || '';
+                row.querySelector('.price-input').value = opt.dataset.price || '0.00';
+                row.querySelector('.gst-input').value = opt.dataset.gst || '0.00';
+            }
+            recalcPreview();
+        }
+    });
+
+    linesBody.addEventListener('input', recalcPreview);
+    discountInput.addEventListener('input', recalcPreview);
+
+    linesBody.addEventListener('click', function (e) {
+        if (e.target.classList.contains('remove-line-btn')) {
+            if (linesBody.querySelectorAll('.line-row').length > 1) {
+                e.target.closest('.line-row').remove();
+                reindexRows();
+                recalcPreview();
+            }
+        }
+    });
+
+    document.getElementById('addLineBtn').addEventListener('click', function () {
+        const idx = linesBody.querySelectorAll('.line-row').length;
+        const html = template.replace(/__IDX__/g, idx);
+        linesBody.insertAdjacentHTML('beforeend', html);
+        recalcPreview();
+    });
+
+    customerSelect.addEventListener('change', toggleWalkin);
+    toggleWalkin();
+    recalcPreview();
+})();
+</script>
+</body>
+</html>

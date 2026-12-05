@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bill #' + ${bill.billNumber})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container my-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a th:href="@{/bills}" class="btn btn-outline-secondary btn-sm">&larr; Back to Bills</a>
+        <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.print()">Print</button>
+    </div>
+
+    <div class="card mx-auto" style="max-width: 820px;">
+        <div class="card-body p-4">
+            <div class="row border-bottom pb-3 mb-3">
+                <div class="col-md-7">
+                    <h3 class="mb-1" th:text="${business.name}">Business Name</h3>
+                    <div class="text-muted small" th:text="${business.address}">Address</div>
+                    <div class="text-muted small">Phone: <span th:text="${business.phone}"></span></div>
+                    <div class="text-muted small" th:if="${business.gstin}">GSTIN: <strong th:text="${business.gstin}"></strong></div>
+                </div>
+                <div class="col-md-5 text-md-end mt-3 mt-md-0">
+                    <div class="text-uppercase text-muted small">Tax Invoice</div>
+                    <h4 class="mb-1">Bill #<span th:text="${bill.billNumber}">0001</span></h4>
+                    <div class="small">Date: <strong th:text="${bill.billDate}">2026-01-01</strong></div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="text-muted small">Billed To:</div>
+                <div class="fw-bold" th:text="${bill.customerName}">Customer</div>
+                <div class="small text-muted" th:if="${bill.customerPhone}" th:text="${bill.customerPhone}"></div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Description</th>
+                        <th class="text-end">Qty</th>
+                        <th class="text-end">Rate (&#8377;)</th>
+                        <th class="text-end">GST %</th>
+                        <th class="text-end">Tax (&#8377;)</th>
+                        <th class="text-end">Total (&#8377;)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="line, stat : ${bill.lines}">
+                        <td th:text="${stat.count}">1</td>
+                        <td th:text="${line.description}">Item</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(line.quantity, 1, 2)}">1.00</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(line.unitPrice, 1, 2)}">0.00</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(line.gstPercent, 1, 2)} + '%'">0%</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(line.lineTax, 1, 2)}">0.00</td>
+                        <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(line.lineTotal, 1, 2)}">0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row justify-content-end mt-3">
+                <div class="col-md-5">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Subtotal:</span>
+                        <span>&#8377;<span th:text="${#numbers.formatDecimal(bill.subtotal, 1, 2)}"></span></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1" th:if="${bill.discountAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                        <span>Discount:</span>
+                        <span>-&#8377;<span th:text="${#numbers.formatDecimal(bill.discountAmount, 1, 2)}"></span></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Total GST:</span>
+                        <span>&#8377;<span th:text="${#numbers.formatDecimal(bill.taxAmount, 1, 2)}"></span></span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between fs-5 fw-bold">
+                        <span>Grand Total:</span>
+                        <span>&#8377;<span th:text="${#numbers.formatDecimal(bill.totalAmount, 1, 2)}"></span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3 small text-muted" th:if="${bill.notes}">
+                <strong>Notes:</strong> <span th:text="${bill.notes}"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
