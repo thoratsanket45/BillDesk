@@ -9,17 +9,18 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(ResourceNotFoundException.class)
+    @ExceptionHandler({ResourceNotFoundException.class, NoResourceFoundException.class})
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public String handleNotFound(ResourceNotFoundException ex, Model model) {
+    public String handleNotFound(Exception ex, Model model) {
         model.addAttribute("errorTitle", "Not Found");
-        model.addAttribute("errorMessage", ex.getMessage());
+        model.addAttribute("errorMessage", ex instanceof ResourceNotFoundException ? ex.getMessage() : "Page not found.");
         return "error/404";
     }
 

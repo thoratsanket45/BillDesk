@@ -48,7 +48,7 @@ public class SecurityConfig {
                     "/", "/login", "/register",
                     "/forgot-password", "/reset-password",
                     "/webhooks/razorpay",
-                    "/css/**", "/js/**", "/images/**"
+                    "/css/**", "/js/**", "/images/**", "/favicon.ico"
                 ).permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/onboarding/**").hasAnyRole("OWNER", "STAFF")
