@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Access Denied')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container my-5 text-center">
+    <h1 class="display-5 text-danger">403 - Access Denied</h1>
+    <p class="lead" th:text="${errorMessage ?: 'You do not have permission to access this resource.'}"></p>
+    <a th:href="@{/dashboard}" class="btn btn-primary">Go to Dashboard</a>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

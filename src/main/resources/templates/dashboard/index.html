@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container my-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0" th:text="${business.name}">Business Name</h2>
+            <small class="text-muted" th:text="${business.businessType.displayName}"></small>
+        </div>
+        <a class="btn btn-outline-primary btn-sm" th:href="@{/business/profile}">Edit Profile</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card p-3">
+                <div class="text-muted small">Subscription Status</div>
+                <div class="fs-5 fw-bold" th:text="${subscription != null ? subscription.status : 'INACTIVE'}">INACTIVE</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3">
+                <div class="text-muted small">Starter Items Loaded</div>
+                <div class="fs-5 fw-bold" th:text="${starterItemCount}">0</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3">
+                <div class="text-muted small">Default GST</div>
+                <div class="fs-5 fw-bold" th:text="${business.defaultGstPercent} + '%'">0%</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

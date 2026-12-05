@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Business Setup')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container my-4">
+    <div class="card mx-auto" style="max-width: 680px;">
+        <div class="card-body p-4">
+            <h3 class="card-title mb-2">Tell Us About Your Business</h3>
+            <p class="text-muted mb-4">We'll preload starter billing items tailored to your business type.</p>
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <form th:action="@{/onboarding/business}" th:object="${businessSetupRequest}" method="post">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Business Name</label>
+                        <input type="text" th:field="*{name}" class="form-control" placeholder="e.g. Shauryawada Hotel" required>
+                        <div class="text-danger small" th:errors="*{name}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Business Type</label>
+                        <select th:field="*{businessType}" class="form-select" required>
+                            <option value="">-- Select Type --</option>
+                            <option th:each="type : ${businessTypes}"
+                                    th:value="${type}"
+                                    th:text="${type.displayName}"></option>
+                        </select>
+                        <div class="text-danger small" th:errors="*{businessType}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Owner Name</label>
+                        <input type="text" th:field="*{ownerName}" class="form-control" required>
+                        <div class="text-danger small" th:errors="*{ownerName}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phone</label>
+                        <input type="text" th:field="*{phone}" class="form-control" placeholder="+91 9876543210" required>
+                        <div class="text-danger small" th:errors="*{phone}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Address</label>
+                        <textarea th:field="*{address}" class="form-control" rows="2" required></textarea>
+                        <div class="text-danger small" th:errors="*{address}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">GSTIN (Optional)</label>
+                        <input type="text" th:field="*{gstin}" class="form-control" placeholder="15-character GSTIN">
+                        <div class="text-danger small" th:errors="*{gstin}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Default GST %</label>
+                        <input type="number" step="0.01" min="0" max="100" th:field="*{defaultGstPercent}" class="form-control" required>
+                        <div class="text-danger small" th:errors="*{defaultGstPercent}"></div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-4 w-100">Save Business &amp; Load Starter Items</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

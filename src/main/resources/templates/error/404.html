@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Not Found')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container my-5 text-center">
+    <h1 class="display-5">404 - Not Found</h1>
+    <p class="lead" th:text="${errorMessage ?: 'The requested resource could not be found.'}"></p>
+    <a th:href="@{/dashboard}" class="btn btn-primary">Go to Dashboard</a>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
